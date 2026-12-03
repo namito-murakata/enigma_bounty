@@ -1,0 +1,18 @@
+name: CI
+on: [push, pull_request]
+jobs:
+  selftest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: secp256k1 selftest
+        run: python3 src/secp256k1_ecdsa.py selftest
+      - name: ECDLP selftest
+        run: python3 src/secp256k1_ecdlp.py selftest
+      - name: Enigma adapter selftest
+        run: python3 src/enigma_adapter.py selftest
+      - name: py_compile
+        run: python3 -m py_compile src/*.py

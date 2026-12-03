@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+.tmp/
+*.log
+.env
+.env.local
+outreach/
+*.bin
+*.pem
