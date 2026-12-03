@@ -14,6 +14,11 @@ It provides:
   works on toy curves and demonstrates infeasibility on full secp256k1 (2^128).
 - **Cubic GNFS** — General Number Field Sieve for integer factorization,
   with prime ideal factorization (v_p(a - b*r) valuations), Hensel lifting.
+  Scaled version with sparse matrices, prime-based sieve, QC primes.
+- **ECM** — Elliptic Curve Method for medium factors (up to ~100 bits).
+  Pure Python stdlib, self-verifying.
+- **Unified factor module** — auto-selects best method by bit size:
+  trial division → Pollard rho → ECM → GNFS.
 - **C++/CUDA acceleration design** — sieve kernel, CPU validation (5.3x faster
   than Python), Makefile.
 - **Enigma submission adapter** — connects ZERO CORE to Enigma (qBitTensor Labs)
@@ -58,7 +63,10 @@ zero_core_repo/
 │   ├── secp256k1_ecdsa.py      # secp256k1 ECDSA (stdlib only)
 │   ├── secp256k1_ecdlp.py      # ECDLP solver (Pollard's rho)
 │   ├── enigma_adapter.py       # Enigma challenge adapter
-│   └── gnfs_cubic_pi.py        # Cubic GNFS with prime ideals
+│   ├── gnfs_cubic_pi.py        # Cubic GNFS with prime ideals
+│   ├── gnfs_scaled.py          # Scalable GNFS (sparse matrix, QC primes)
+│   ├── ecm_factor.py           # ECM factorization (up to ~100 bits)
+│   └── factor.py               # Unified factor module (auto-select)
 ├── docs/
 │   └── GNFS_CUDA_DESIGN.md     # C++/CUDA acceleration design
 ├── cuda/
