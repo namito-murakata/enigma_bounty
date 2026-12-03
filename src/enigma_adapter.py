@@ -32,9 +32,19 @@ import zipfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 try:
-    import gnfs_cubic_pi as gnfs
+    import gnfs_scaled as gnfs
 except ImportError:
     gnfs = None
+
+try:
+    import factor as factor_mod
+except ImportError:
+    factor_mod = None
+
+try:
+    import ecm_factor
+except ImportError:
+    ecm_factor = None
 
 try:
     import secp256k1_ecdsa as curve
@@ -137,24 +147,40 @@ def factor_challenge(N, bits, time_budget_s=60):
         if f and 1 < f < N:
             return f, N // f, "pollard_rho", time.time() - t0
 
-    # 2. GNFS for medium
+    # 2. ECM for medium (up to ~100 bits)
+    if ecm_factor is not None and bits <= 100:
+        try:
+            f = ecm_factor.ecm_factor(N, seed=42)
+            if f and 1 < f < N:
+                return f, N // f, "ecm", time.time() - t0
+        except Exception:
+            pass
+
+    # 3. GNFS for medium (sieve + linear algebra)
     if gnfs is not None and bits <= 60:
         try:
-            # Use a small sieve bound
-            random.seed(42)
-            # gnfs_cubic uses its own params; call with reduced M
-            # We'll monkeypatch by calling gnfs.gnfs_cubic with B/M
-            B = min(200, max(50, bits * 4))
-            M = B * 2
-            res = gnfs.gnfs_cubic(N, bits, B=B, M=M, seed=42)
+            B = min(500, max(100, bits * 8))
+            M = min(500, max(200, bits * 12))
+            res = gnfs.gnfs_factor(N, bits, B=B, M=M, seed=42)
             if res:
                 f1, f2 = res
                 if f1 * f2 == N:
-                    return f1, f2, "gnfs_cubic", time.time() - t0
-        except Exception as e:
+                    return f1, f2, "gnfs_scaled", time.time() - t0
+        except Exception:
             pass
 
-    # 3. For large RSA: honest infeasibility
+    # 4. Unified factor module fallback
+    if factor_mod is not None:
+        try:
+            res = factor_mod.factor(N, bits=bits, method='auto', seed=42)
+            if res:
+                f1, f2 = res
+                if f1 * f2 == N:
+                    return f1, f2, "unified_factor", time.time() - t0
+        except Exception:
+            pass
+
+    # 5. For large RSA: honest infeasibility
     elapsed = time.time() - t0
     return None, None, "infeasible_with_available_solvers", elapsed
 
