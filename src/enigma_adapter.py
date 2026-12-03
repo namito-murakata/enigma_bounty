@@ -13,17 +13,21 @@
 # Usage:
 #   python3 enigma_adapter.py solve --challenge challenge.json
 #   python3 enigma_adapter.py solve --challenge -          # read from stdin
+#   python3 enigma_adapter.py solve --challenge c.json --format enigma  # Enigma-compatible output
 #   python3 enigma_adapter.py demo --bits 40               # generate + solve a demo challenge
 #   python3 enigma_adapter.py selftest
 #
 # Google Colab: upload this file + gnfs_cubic_pi.py + secp256k1_ecdsa.py
 
+import base64
 import hashlib
+import io
 import json
 import os
 import random
 import sys
 import time
+import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -277,6 +281,56 @@ def solve_challenge(ch):
     return proof
 
 
+# ============================================================ Enigma output format ====
+# Magic separator and UUID are FIXED to match Enigma's solution_output.py exactly.
+ENIGMA_BEGIN_SEP = "----- ENIGMA-SOLUTION-OUTPUT-BEGIN-a8c7f3e2-9d4b-4c5a-8f1e-2b6d3a4e5f7c -----"
+ENIGMA_END_SEP = "----- ENIGMA-SOLUTION-OUTPUT-END-a8c7f3e2-9d4b-4c5a-8f1e-2b6d3a4e5f7c -----"
+
+
+def format_enigma_output(status, p, q, solve_info):
+    """Generate Enigma-compatible stdout output.
+
+    Matches Enigma's solution_output protocol:
+      1. Text log line
+      2. Magic separator (ENIGMA_BEGIN_SEP)
+      3. Base64-encoded ZIP containing result.json + solve_info.json
+      4. Magic end separator (ENIGMA_END_SEP)
+
+    Args:
+        status: "SOLVED" / "NOT_SOLVED" / etc. (mapped to "success"/"failure")
+        p: first prime factor (int or None)
+        q: second prime factor (int or None)
+        solve_info: dict with solver metadata (elapsed_s, bits, etc.)
+
+    Returns:
+        str: the complete stdout output string.
+    """
+    # Enigma Solution dataclass compatible result.json
+    enigma_status = "success" if status == "SOLVED" else "failure"
+    result_payload = {
+        "status": enigma_status,
+        "p": p,
+        "q": q,
+    }
+
+    # Build ZIP in memory
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, mode="w", compression=zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("result.json", json.dumps(result_payload, indent=2))
+        zf.writestr("solve_info.json", json.dumps(solve_info, indent=2))
+
+    b64_data = base64.b64encode(buf.getvalue()).decode("ascii")
+
+    solver_name = solve_info.get("solver", "unknown")
+    lines = [
+        f"[ZERO CORE] Factoring status: {enigma_status} (solver={solver_name})",
+        ENIGMA_BEGIN_SEP,
+        b64_data,
+        ENIGMA_END_SEP,
+    ]
+    return "\n".join(lines)
+
+
 def _is_prime(n):
     if n < 2:
         return False
@@ -390,22 +444,51 @@ def main(argv):
         return 0 if rep["result"] == "PASS" else 1
 
     if len(argv) >= 2 and argv[1] == "solve":
-        # parse --challenge
+        # parse --challenge and --format
         path = None
+        fmt = "jssh"  # default: JSSH Proof JSON
         i = 0
         while i < len(argv):
             if argv[i] == "--challenge" and i + 1 < len(argv):
                 path = argv[i + 1]
                 i += 2
                 continue
+            if argv[i] == "--format" and i + 1 < len(argv):
+                fmt = argv[i + 1]
+                i += 2
+                continue
             i += 1
         if path is None:
-            print("Usage: solve --challenge <file|-", file=sys.stderr)
+            print("Usage: solve --challenge <file|- [--format jssh|enigma]", file=sys.stderr)
             return 2
         ch = load_challenge(path)
         proof = solve_challenge(ch)
-        print(json.dumps(proof, ensure_ascii=False, indent=2))
-        return 0 if proof.get("result") == "SOLVED" else 1
+
+        if fmt == "enigma":
+            # Extract p, q from proof (hex strings -> int)
+            p = proof.get("p")
+            q = proof.get("q")
+            if isinstance(p, str):
+                p = int(p, 16) if p.startswith("0x") else int(p)
+            if isinstance(q, str):
+                q = int(q, 16) if q.startswith("0x") else int(q)
+            status = proof.get("result", "NOT_SOLVED")
+            solve_info = {
+                "solver": proof.get("solver"),
+                "elapsed_s": proof.get("elapsed_s"),
+                "bits": proof.get("bits"),
+                "challenge_id": proof.get("challenge_id"),
+                "type": proof.get("type"),
+                "N": proof.get("N"),
+                "verified": proof.get("verified", False),
+                "sha256_of_proof": proof.get("sha256_of_proof"),
+            }
+            output = format_enigma_output(status, p, q, solve_info)
+            print(output)
+            return 0 if status == "SOLVED" else 1
+        else:
+            print(json.dumps(proof, ensure_ascii=False, indent=2))
+            return 0 if proof.get("result") == "SOLVED" else 1
 
     if len(argv) >= 2 and argv[1] == "demo":
         bits = 40

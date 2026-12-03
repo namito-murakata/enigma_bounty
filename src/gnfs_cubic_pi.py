@@ -410,13 +410,12 @@ def gnfs_cubic(N, bits, B=None, M=None, seed=42):
     nrows = len(all_primes) + len(prime_ideals) + len(qc_primes)
     A = [[0] * ncols for _ in range(nrows)]
     for j, (a, b, rat, alg, rat_factors, alg_factors) in enumerate(relations):
-        # Rational primes: track algebraic norm (r[3] in reference) parity
-        # For each rational prime p, check if p divides alg (norm) oddly
-        temp_alg = abs(alg)
+        # Rational primes: track parity of v_p(rat) = v_p(a - b*m)
+        temp_rat = abs(rat)
         for p in all_primes:
             tmp = p
             tmp2 = 0
-            while temp_alg % tmp == 0:
+            while temp_rat % tmp == 0:
                 tmp *= p
                 tmp2 ^= 1
             if tmp2:
@@ -510,7 +509,7 @@ def gnfs_cubic(N, bits, B=None, M=None, seed=42):
         for idx in indices:
             a, b, rat, alg, rf, af = relations[idx]
             # factor = a - b*alpha = (a, -b, 0) as (u, v, w)
-            factor = ((-b) % N, a % N, 0)
+            factor = (a % N, (-b) % N, 0)
             gamma = cubic_mul(gamma, factor, f_cubic)  # exact integer (no mod)
         
         # prod of norms
@@ -544,7 +543,7 @@ def gnfs_cubic(N, bits, B=None, M=None, seed=42):
         
         beta_u, beta_v, beta_w, pk = result
         # Y = beta(m) = beta_u + beta_v*m + beta_w*m^2 mod N
-        Y = (beta_u + beta_v * (m % N) + beta_w * (m % N) * (m % N)) % N
+        Y = beta_u + beta_v * m + beta_w * m * m
         
         if (Y * Y) % N != X % N:
             continue
