@@ -13,6 +13,6 @@ jobs:
       - name: ECDLP selftest
         run: python3 src/secp256k1_ecdlp.py selftest
       - name: Enigma adapter selftest
-        run: python3 src/enigma_adapter.py selftest
+        run: python3 src/adapter.py selftest
       - name: py_compile
         run: python3 -m py_compile src/*.py

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-# enigma_adapter.py — Enigma (qBitTensor Labs) submission adapter
+# adapter.py — ZERO CORE submission adapter
 # ZERO CORE / JSSH-2026-0001 — stdlib only, no external dependencies
 #
-# Connects the ZERO CORE verification stack to Enigma public challenge problems.
+# Connects the ZERO CORE verification stack to public challenge problems.
 # Input:  Challenge JSON (from file or stdin)
 # Output: JSSH Proof JSON (solution + self-verification + timing + SHA-256)
 #
@@ -11,11 +11,11 @@
 #   ECDLP:         {"type":"ecdlp", "challenge_id":"...", "Qx":"<hex>", "Qy":"<hex>", "bits":N}
 #
 # Usage:
-#   python3 enigma_adapter.py solve --challenge challenge.json
-#   python3 enigma_adapter.py solve --challenge -          # read from stdin
-#   python3 enigma_adapter.py solve --challenge c.json --format enigma  # Enigma-compatible output
-#   python3 enigma_adapter.py demo --bits 40               # generate + solve a demo challenge
-#   python3 enigma_adapter.py selftest
+#   python3 adapter.py solve --challenge challenge.json
+#   python3 adapter.py solve --challenge -          # read from stdin
+#   python3 adapter.py solve --challenge c.json --format enigma  # Enigma-compatible output
+#   python3 adapter.py demo --bits 40               # generate + solve a demo challenge
+#   python3 adapter.py selftest
 #
 # Google Colab: upload this file + gnfs_cubic_pi.py + secp256k1_ecdsa.py
 
@@ -242,7 +242,7 @@ def solve_challenge(ch):
     bits = ch.get("bits")
 
     proof = {
-        "schema": "ENIGMA_SUBMISSION.v1",
+        "schema": "ZERO_SUBMISSION.v1",
         "license": LICENSE,
         "challenge_id": cid,
         "type": ctype,
@@ -357,13 +357,30 @@ def format_enigma_output(status, p, q, solve_info):
     return "\n".join(lines)
 
 
+_SMALL_PRIMES_EA = [
+    2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47, 53, 59, 61, 67, 71,
+    73, 79, 83, 89, 97, 101, 103, 107, 109, 113, 127, 131, 137, 139, 149, 151,
+    157, 163, 167, 173, 179, 181, 191, 193, 197, 199, 211, 223, 227, 229, 233,
+    239, 241, 251, 257, 263, 269, 271, 277, 281, 283, 293, 307, 311, 313, 317,
+    331, 337, 347, 349, 353, 359, 367, 373, 379, 383, 389, 397, 401, 409, 419,
+    421, 431, 433, 439, 443, 449, 457, 461, 463, 467, 479, 487, 491, 499, 503,
+    509, 521, 523, 541, 547, 557, 563, 569, 571, 577, 587, 593, 599, 601, 607,
+    613, 617, 619, 631, 641, 643, 647, 653, 659, 661, 673, 677, 683, 691, 701,
+    709, 719, 727, 733, 739, 743, 751, 757, 761, 769, 773, 787, 797, 809, 811,
+    821, 823, 827, 829, 839, 853, 857, 859, 863, 877, 881, 883, 887, 907, 911,
+    919, 929, 937, 941, 947, 953, 967, 971, 977, 983, 991, 997
+]
+
+
 def _is_prime(n):
     if n < 2:
         return False
     if n < 4:
         return True
-    if n % 2 == 0:
-        return False
+    # 厚い篩（1000以下）
+    for p in _SMALL_PRIMES_EA:
+        if n % p == 0:
+            return n == p
     d = n - 1
     r = 0
     while d % 2 == 0:
@@ -386,7 +403,7 @@ def _is_prime(n):
 
 def _reproduction_command(ch):
     cid = ch.get("challenge_id", "challenge")
-    return f"python3 enigma_adapter.py solve --challenge {cid}.json"
+    return f"python3 adapter.py solve --challenge {cid}.json"
 
 
 # ============================================================ Demo ====
@@ -455,7 +472,7 @@ def run_selftest():
 
     failed_list = [x for x in results if not x["pass"]]
     return {
-        "schema": "enigma_adapter.selftest",
+        "schema": "adapter.selftest",
         "result": "PASS" if not failed_list else "FAIL",
         "totals": {"passed": len(results) - len(failed_list), "total": len(results)},
         "failed": failed_list,
@@ -529,7 +546,7 @@ def main(argv):
         print(json.dumps(proof, ensure_ascii=False, indent=2))
         return 0
 
-    print("Usage: enigma_adapter.py selftest|solve --challenge <file>|-|demo [--bits N]")
+    print("Usage: adapter.py selftest|solve --challenge <file>|-|demo [--bits N]")
     return 2
 
 

@@ -1,9 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 
-# Enigma solution container entrypoint
+# Solution container entrypoint
 # Challenge input is mounted at /challenge_input (file or directory)
-# Output is written to stdout in Enigma solution protocol format.
+# Output is written to stdout in solution protocol format.
 
 CHALLENGE_PATH="${1:-/challenge_input}"
 
@@ -16,5 +16,5 @@ if [ -d "$CHALLENGE_PATH" ]; then
     fi
 fi
 
-# Run the solver with Enigma-compatible output
-exec python3 /app/src/enigma_adapter.py solve --challenge "$CHALLENGE_PATH" --format enigma
+# Run the solver with compatible output
+exec python3 /app/src/adapter.py solve --challenge "$CHALLENGE_PATH" --format enigma

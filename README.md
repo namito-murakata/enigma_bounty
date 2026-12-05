@@ -33,7 +33,7 @@ It provides:
 # Self-tests (all stdlib)
 python3 src/secp256k1_ecdsa.py selftest
 python3 src/secp256k1_ecdlp.py selftest
-python3 src/enigma_adapter.py selftest
+python3 src/adapter.py selftest
 
 # Generate a keypair
 python3 src/secp256k1_ecdsa.py keygen
@@ -46,10 +46,10 @@ python3 src/secp256k1_ecdsa.py verify <pubkey_hex> "hello" <r_hex> <s_hex>
 python3 src/secp256k1_ecdsa.py nonce_reuse_demo
 
 # Factor a demo challenge
-python3 src/enigma_adapter.py demo --bits 40
+python3 src/adapter.py demo --bits 40
 
 # Solve an Enigma challenge file
-python3 src/enigma_adapter.py solve --challenge challenge.json
+python3 src/adapter.py solve --challenge challenge.json
 ```
 
 ## Repository layout
@@ -62,7 +62,7 @@ zero_core_repo/
 ├── src/
 │   ├── secp256k1_ecdsa.py      # secp256k1 ECDSA (stdlib only)
 │   ├── secp256k1_ecdlp.py      # ECDLP solver (Pollard's rho)
-│   ├── enigma_adapter.py       # Enigma challenge adapter
+│   ├── adapter.py       # Enigma challenge adapter
 │   ├── gnfs_cubic_pi.py        # Cubic GNFS with prime ideals
 │   ├── gnfs_scaled.py          # Scalable GNFS (sparse matrix, QC primes)
 │   ├── ecm_factor.py           # ECM factorization (up to ~100 bits)
